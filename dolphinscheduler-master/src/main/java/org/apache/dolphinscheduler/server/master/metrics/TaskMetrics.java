@@ -50,37 +50,10 @@ public class TaskMetrics {
 
     }
 
-    private final Counter taskDispatchCounter =
-            Counter.builder("ds.task.dispatch.count")
-                    .description("Task dispatch count")
-                    .register(Metrics.globalRegistry);
-
-    private final Counter taskDispatchFailCounter =
-            Counter.builder("ds.task.dispatch.failure.count")
-                    .description("Task dispatch failures count, retried ones included")
-                    .register(Metrics.globalRegistry);
-
-    private final Counter taskDispatchErrorCounter =
-            Counter.builder("ds.task.dispatch.error.count")
-                    .description("Number of errors during task dispatch")
-                    .register(Metrics.globalRegistry);
-
     public synchronized void registerTaskPrepared(Supplier<Number> consumer) {
         Gauge.builder("ds.task.prepared", consumer)
                 .description("Task prepared count")
                 .register(Metrics.globalRegistry);
-    }
-
-    public void incTaskDispatchFailed(int failedCount) {
-        taskDispatchFailCounter.increment(failedCount);
-    }
-
-    public void incTaskDispatchError() {
-        taskDispatchErrorCounter.increment();
-    }
-
-    public void incTaskDispatch() {
-        taskDispatchCounter.increment();
     }
 
     public void incTaskInstanceByState(final String state) {

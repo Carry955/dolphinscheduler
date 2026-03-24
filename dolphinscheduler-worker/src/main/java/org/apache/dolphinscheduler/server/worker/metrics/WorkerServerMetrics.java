@@ -30,47 +30,41 @@ import io.micrometer.core.instrument.Timer;
 @UtilityClass
 public class WorkerServerMetrics {
 
-    private final Counter workerOverloadCounter =
-            Counter.builder("ds.worker.overload.count")
-                    .description("overloaded workers count")
-                    .register(Metrics.globalRegistry);
+    private final Counter workerOverloadCounter = Counter.builder("ds.worker.overload.count")
+            .description("overloaded workers count")
+            .register(Metrics.globalRegistry);
 
-    private final Counter workerFullSubmitQueueCounter =
-            Counter.builder("ds.worker.full.submit.queue.count")
-                    .description("full worker submit queues count")
-                    .register(Metrics.globalRegistry);
+    private final Counter workerFullSubmitQueueCounter = Counter.builder("ds.worker.full.submit.queue.count")
+            .description("full worker submit queues count")
+            .register(Metrics.globalRegistry);
 
-    private final Counter workerResourceDownloadSuccessCounter =
-            Counter.builder("ds.worker.resource.download.count")
-                    .tag("status", "success")
-                    .description("worker resource download success count")
-                    .register(Metrics.globalRegistry);
+    private final Counter workerResourceDownloadSuccessCounter = Counter.builder("ds.worker.resource.download.count")
+            .tag("status", "success")
+            .description("worker resource download success count")
+            .register(Metrics.globalRegistry);
 
-    private final Counter workerResourceDownloadFailCounter =
-            Counter.builder("ds.worker.resource.download.count")
-                    .tag("status", "fail")
-                    .description("worker resource download failure count")
-                    .register(Metrics.globalRegistry);
+    private final Counter workerResourceDownloadFailCounter = Counter.builder("ds.worker.resource.download.count")
+            .tag("status", "fail")
+            .description("worker resource download failure count")
+            .register(Metrics.globalRegistry);
 
-    private final Counter workerHeartBeatCounter =
-            Counter.builder("ds.worker.heartbeat.count")
-                    .description("worker heartbeat count")
-                    .register(Metrics.globalRegistry);
+    private final Counter workerHeartBeatCounter = Counter.builder("ds.worker.heartbeat.count")
+            .description("worker heartbeat count")
+            .register(Metrics.globalRegistry);
 
-    private final Timer workerResourceDownloadDurationTimer =
-            Timer.builder("ds.worker.resource.download.duration")
-                    .publishPercentiles(0.5, 0.75, 0.95, 0.99)
-                    .publishPercentileHistogram()
-                    .description("time cost of resource download on workers")
-                    .register(Metrics.globalRegistry);
+    private final Timer workerResourceDownloadDurationTimer = Timer.builder("ds.worker.resource.download.duration")
+            .publishPercentiles(0.5, 0.75, 0.95, 0.99)
+            .publishPercentileHistogram()
+            .description("time cost of resource download on workers")
+            .register(Metrics.globalRegistry);
 
-    private final DistributionSummary workerResourceDownloadSizeDistribution =
-            DistributionSummary.builder("ds.worker.resource.download.size")
-                    .baseUnit("bytes")
-                    .publishPercentiles(0.5, 0.75, 0.95, 0.99)
-                    .publishPercentileHistogram()
-                    .description("size of downloaded resource files on worker")
-                    .register(Metrics.globalRegistry);
+    private final DistributionSummary workerResourceDownloadSizeDistribution = DistributionSummary
+            .builder("ds.worker.resource.download.size")
+            .baseUnit("bytes")
+            .publishPercentiles(0.5, 0.75, 0.95, 0.99)
+            .publishPercentileHistogram()
+            .description("size of downloaded resource files on worker")
+            .register(Metrics.globalRegistry);
 
     public void incWorkerOverloadCount() {
         workerOverloadCounter.increment();
