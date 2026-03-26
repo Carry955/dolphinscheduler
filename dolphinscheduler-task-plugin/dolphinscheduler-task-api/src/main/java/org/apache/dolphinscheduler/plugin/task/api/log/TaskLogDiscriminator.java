@@ -17,14 +17,9 @@
 
 package org.apache.dolphinscheduler.plugin.task.api.log;
 
-import org.apache.dolphinscheduler.plugin.task.api.utils.LogUtils;
-
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
-
-import org.slf4j.MDC;
-
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.sift.AbstractDiscriminator;
 
@@ -39,10 +34,11 @@ public class TaskLogDiscriminator extends AbstractDiscriminator<ILoggingEvent> {
 
     @Override
     public String getDiscriminatingValue(ILoggingEvent event) {
-        String taskInstanceLogPath = MDC.get(LogUtils.TASK_INSTANCE_LOG_FULL_PATH_MDC_KEY);
-        if (taskInstanceLogPath == null) {
-            log.error("The task instance log path is null, please check the logback configuration, log: {}", event);
+        String taskLogPath = event.getMDCPropertyMap().get(key);
+        if (taskLogPath == null) {
+            log.error("The task log path in MDC key {} is null, please check the logback configuration, log: {}",
+                    key, event);
         }
-        return taskInstanceLogPath;
+        return taskLogPath;
     }
 }
