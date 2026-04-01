@@ -24,6 +24,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import org.apache.dolphinscheduler.common.enums.AlertType;
 import org.apache.dolphinscheduler.common.utils.FileUtils;
 import org.apache.dolphinscheduler.common.utils.JSONUtils;
 import org.apache.dolphinscheduler.plugin.datasource.api.plugin.DataSourceClientProvider;
@@ -76,6 +77,11 @@ public class DataxTaskTest {
 
         @Override
         public void updateTaskInstanceInfo(int taskInstanceId) {
+
+        }
+
+        @Override
+        public void sendAlert(int groupId, String title, String content, AlertType alertType) {
 
         }
     };

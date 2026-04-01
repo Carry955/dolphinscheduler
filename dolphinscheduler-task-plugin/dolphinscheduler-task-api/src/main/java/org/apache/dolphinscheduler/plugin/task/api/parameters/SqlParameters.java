@@ -66,11 +66,6 @@ public class SqlParameters extends AbstractParameters {
     private int sqlType;
 
     /**
-     * send email
-     */
-    private Boolean sendEmail;
-
-    /**
      * display rows
      */
     private int displayRows;
@@ -96,6 +91,10 @@ public class SqlParameters extends AbstractParameters {
      */
     private List<String> postStatements;
 
+    /**
+     * send alert
+     */
+    private Boolean sendAlert;
     /**
      * groupId
      */
@@ -147,12 +146,12 @@ public class SqlParameters extends AbstractParameters {
         this.sqlType = sqlType;
     }
 
-    public Boolean getSendEmail() {
-        return sendEmail;
+    public Boolean getSendAlert() {
+        return sendAlert;
     }
 
-    public void setSendEmail(Boolean sendEmail) {
-        this.sendEmail = sendEmail;
+    public void setSendAlert(Boolean sendAlert) {
+        this.sendAlert = sendAlert;
     }
 
     public int getDisplayRows() {
@@ -273,7 +272,7 @@ public class SqlParameters extends AbstractParameters {
                 + ", datasource=" + datasource
                 + ", sql='" + sql + '\''
                 + ", sqlType=" + sqlType
-                + ", sendEmail=" + sendEmail
+                + ", sendAlert=" + sendAlert
                 + ", displayRows=" + displayRows
                 + ", limit=" + limit
                 + ", showType='" + showType + '\''

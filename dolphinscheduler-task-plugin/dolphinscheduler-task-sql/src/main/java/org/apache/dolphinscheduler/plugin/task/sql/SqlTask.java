@@ -17,6 +17,7 @@
 
 package org.apache.dolphinscheduler.plugin.task.sql;
 
+import org.apache.dolphinscheduler.common.enums.AlertType;
 import org.apache.dolphinscheduler.common.utils.DateUtils;
 import org.apache.dolphinscheduler.common.utils.JSONUtils;
 import org.apache.dolphinscheduler.plugin.datasource.api.plugin.DataSourceClientProvider;
@@ -32,7 +33,7 @@ import org.apache.dolphinscheduler.plugin.task.api.enums.Direct;
 import org.apache.dolphinscheduler.plugin.task.api.enums.SqlType;
 import org.apache.dolphinscheduler.plugin.task.api.enums.TaskTimeoutStrategy;
 import org.apache.dolphinscheduler.plugin.task.api.model.Property;
-import org.apache.dolphinscheduler.plugin.task.api.model.TaskAlertInfo;
+import org.apache.dolphinscheduler.plugin.task.api.model.TaskResultAlertInfo;
 import org.apache.dolphinscheduler.plugin.task.api.parameters.AbstractParameters;
 import org.apache.dolphinscheduler.plugin.task.api.parameters.SqlParameters;
 import org.apache.dolphinscheduler.plugin.task.api.utils.ParameterUtils;
@@ -90,6 +91,10 @@ public class SqlTask extends AbstractTask {
 
     private Connection sessionConnection;
     private Statement sessionStatement;
+
+    private boolean needAlert = false;
+
+    private TaskResultAlertInfo taskResultAlertInfo;
 
     public SqlTask(TaskExecutionContext taskRequest) {
         super(taskRequest);
@@ -153,6 +158,12 @@ public class SqlTask extends AbstractTask {
 
             // execute sql task
             executeFuncAndSql(mainStatementSqlBinds, preStatementSqlBinds, postStatementSqlBinds);
+
+            if (this.getNeedAlert()) {
+                log.info("Begin to send sql result alert");
+                taskCallBack.sendAlert(taskResultAlertInfo.getAlertGroupId(), taskResultAlertInfo.getTitle(),
+                        taskResultAlertInfo.getContent(), taskResultAlertInfo.getAlertType());
+            }
 
             setExitStatusCode(TaskConstants.EXIT_CODE_SUCCESS);
 
@@ -282,11 +293,30 @@ public class SqlTask extends AbstractTask {
         String result = resultJSONArray.isEmpty() ? JSONUtils.toJsonString(generateEmptyRow(resultSet))
                 : JSONUtils.toJsonString(resultJSONArray);
 
-        if (Boolean.TRUE.equals(sqlParameters.getSendEmail())) {
-            sendAttachment(sqlParameters.getGroupId(), StringUtils.isNotEmpty(sqlParameters.getTitle())
-                    ? sqlParameters.getTitle()
-                    : taskExecutionContext.getTaskName() + " query result sets", result);
+        if (Boolean.TRUE.equals(sqlParameters.getSendAlert())) {
+            int displayRows = sqlParameters.getDisplayRows() > 0 ? sqlParameters.getDisplayRows()
+                    : TaskConstants.DEFAULT_DISPLAY_ROWS;
+            String alertContent;
+            if (resultJSONArray.size() > displayRows) {
+                ArrayNode truncatedArray = JSONUtils.createArrayNode();
+                for (int i = 0; i < Math.min(displayRows, resultJSONArray.size()); i++) {
+                    truncatedArray.add(resultJSONArray.get(i));
+                }
+                alertContent = JSONUtils.toJsonString(truncatedArray);
+                log.debug("Alert content truncated to {} rows", displayRows);
+            } else {
+                alertContent = result;
+            }
+
+            setNeedAlert(true);
+            TaskResultAlertInfo resultAlertInfo = new TaskResultAlertInfo(sqlParameters.getGroupId(),
+                    StringUtils.isNotEmpty(sqlParameters.getTitle()) ? sqlParameters.getTitle()
+                            : taskExecutionContext.getTaskName() + " query result sets",
+                    alertContent,
+                    AlertType.TASK_RESULT);
+            setTaskResultAlertInfo(resultAlertInfo);
         }
+
         log.debug("execute sql result : {}", result);
         return result;
     }
@@ -309,21 +339,6 @@ public class SqlTask extends AbstractTask {
         }
         resultJSONArray.add(emptyOfColValues);
         return resultJSONArray;
-    }
-
-    /**
-     * send alert as an attachment
-     *
-     * @param title   title
-     * @param content content
-     */
-    private void sendAttachment(int groupId, String title, String content) {
-        setNeedAlert(Boolean.TRUE);
-        TaskAlertInfo taskAlertInfo = new TaskAlertInfo();
-        taskAlertInfo.setAlertGroupId(groupId);
-        taskAlertInfo.setContent(content);
-        taskAlertInfo.setTitle(title);
-        setTaskAlertInfo(taskAlertInfo);
     }
 
     private String executeQuery(Connection connection, SqlBinds sqlBinds, String handlerType) throws Exception {
@@ -459,6 +474,18 @@ public class SqlTask extends AbstractTask {
             content = m.replaceFirst(paramValue);
         }
         return content;
+    }
+
+    public boolean getNeedAlert() {
+        return needAlert;
+    }
+
+    public void setNeedAlert(boolean needAlert) {
+        this.needAlert = needAlert;
+    }
+
+    public void setTaskResultAlertInfo(TaskResultAlertInfo taskResultAlertInfo) {
+        this.taskResultAlertInfo = taskResultAlertInfo;
     }
 
 }

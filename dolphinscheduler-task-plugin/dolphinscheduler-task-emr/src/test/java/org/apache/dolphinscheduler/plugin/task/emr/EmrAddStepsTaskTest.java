@@ -22,6 +22,7 @@ import static org.apache.dolphinscheduler.plugin.task.api.TaskConstants.EXIT_COD
 import static org.apache.dolphinscheduler.plugin.task.api.TaskConstants.EXIT_CODE_SUCCESS;
 import static org.mockito.ArgumentMatchers.any;
 
+import org.apache.dolphinscheduler.common.enums.AlertType;
 import org.apache.dolphinscheduler.common.utils.JSONUtils;
 import org.apache.dolphinscheduler.plugin.task.api.TaskCallBack;
 import org.apache.dolphinscheduler.plugin.task.api.TaskException;
@@ -84,6 +85,11 @@ public class EmrAddStepsTaskTest {
 
         @Override
         public void updateTaskInstanceInfo(int taskInstanceId) {
+
+        }
+
+        @Override
+        public void sendAlert(int groupId, String title, String content, AlertType alertType) {
 
         }
     };

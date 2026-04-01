@@ -26,6 +26,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import org.apache.dolphinscheduler.common.enums.AlertType;
 import org.apache.dolphinscheduler.common.utils.DateUtils;
 import org.apache.dolphinscheduler.common.utils.JSONUtils;
 import org.apache.dolphinscheduler.plugin.datasource.api.utils.DataSourceUtils;
@@ -84,6 +85,11 @@ public class ZeppelinTaskTest {
 
         @Override
         public void updateTaskInstanceInfo(int taskInstanceId) {
+
+        }
+
+        @Override
+        public void sendAlert(int groupId, String title, String content, AlertType alertType) {
 
         }
     };
