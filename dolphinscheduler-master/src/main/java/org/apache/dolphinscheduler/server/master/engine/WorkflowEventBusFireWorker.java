@@ -166,12 +166,30 @@ public class WorkflowEventBusFireWorker {
             return;
         }
 
-        final org.apache.dolphinscheduler.server.master.engine.task.lifecycle.TaskLifecycleEventType taskLifecycleEventType =
-                (org.apache.dolphinscheduler.server.master.engine.task.lifecycle.TaskLifecycleEventType) event
-                        .getEventType();
-
-        org.apache.dolphinscheduler.server.master.metrics.TaskMetrics
-                .incTaskInstanceByLifecycleEvent(taskLifecycleEventType);
+        switch ((org.apache.dolphinscheduler.server.master.engine.task.lifecycle.TaskLifecycleEventType) event
+                .getEventType()) {
+            case DISPATCHED:
+                org.apache.dolphinscheduler.server.master.metrics.TaskMetrics.incTaskInstanceByState("dispatch");
+                break;
+            case SUCCEEDED:
+                org.apache.dolphinscheduler.server.master.metrics.TaskMetrics.incTaskInstanceByState("success");
+                break;
+            case FAILED:
+            case FATAL:
+                org.apache.dolphinscheduler.server.master.metrics.TaskMetrics.incTaskInstanceByState("fail");
+                break;
+            case KILLED:
+                org.apache.dolphinscheduler.server.master.metrics.TaskMetrics.incTaskInstanceByState("kill");
+                break;
+            case RETRY:
+                org.apache.dolphinscheduler.server.master.metrics.TaskMetrics.incTaskInstanceByState("retry");
+                break;
+            case TIMEOUT:
+                org.apache.dolphinscheduler.server.master.metrics.TaskMetrics.incTaskInstanceByState("timeout");
+                break;
+            default:
+                break;
+        }
     }
 
 }
