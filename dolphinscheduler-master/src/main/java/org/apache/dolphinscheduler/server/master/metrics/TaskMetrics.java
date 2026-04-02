@@ -17,6 +17,8 @@
 
 package org.apache.dolphinscheduler.server.master.metrics;
 
+import org.apache.dolphinscheduler.server.master.engine.task.lifecycle.TaskLifecycleEventType;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -50,6 +52,21 @@ public class TaskMetrics {
 
     }
 
+    private final Counter taskDispatchCounter =
+            Counter.builder("ds.task.dispatch.count")
+                    .description("Task dispatch count")
+                    .register(Metrics.globalRegistry);
+
+    private final Counter taskDispatchFailCounter =
+            Counter.builder("ds.task.dispatch.failure.count")
+                    .description("Task dispatch failures count, retried ones included")
+                    .register(Metrics.globalRegistry);
+
+    private final Counter taskDispatchErrorCounter =
+            Counter.builder("ds.task.dispatch.error.count")
+                    .description("Number of errors during task dispatch")
+                    .register(Metrics.globalRegistry);
+
     public synchronized void registerTaskPrepared(Supplier<Number> consumer) {
         Gauge.builder("ds.task.prepared", consumer)
                 .description("Task prepared count")
@@ -61,6 +78,47 @@ public class TaskMetrics {
             return;
         }
         taskInstanceCounters.get(state).increment();
+    }
+
+    public void incTaskDispatchFailed(int failedCount) {
+        taskDispatchFailCounter.increment(failedCount);
+    }
+
+    public void incTaskDispatchError() {
+        taskDispatchErrorCounter.increment();
+    }
+
+    public void incTaskDispatch() {
+        taskDispatchCounter.increment();
+    }
+
+    public void incTaskInstanceByLifecycleEvent(final TaskLifecycleEventType eventType) {
+        if (eventType == null) {
+            return;
+        }
+        switch (eventType) {
+            case DISPATCHED:
+                incTaskInstanceByState("dispatch");
+                break;
+            case SUCCEEDED:
+                incTaskInstanceByState("success");
+                break;
+            case FAILED:
+            case FATAL:
+                incTaskInstanceByState("fail");
+                break;
+            case KILLED:
+                incTaskInstanceByState("kill");
+                break;
+            case RETRY:
+                incTaskInstanceByState("retry");
+                break;
+            case TIMEOUT:
+                incTaskInstanceByState("timeout");
+                break;
+            default:
+                break;
+        }
     }
 
 }
