@@ -34,7 +34,9 @@ export function useDatasource(
   const { t } = useI18n()
 
   const options = ref([] as { label: string; value: string }[])
-  const datasourceOptions = ref([] as { label: string; value: number }[])
+  const datasourceOptions = ref(
+    [] as { label: string; value: number | string }[]
+  )
 
   const datasourceTypes = [
     {
@@ -165,6 +167,11 @@ export function useDatasource(
     {
       id: 28,
       code: 'DOLPHINDB',
+      disabled: false
+    },
+    {
+      id: 29,
+      code: 'THIRDPARTY_SYSTEM_CONNECTOR',
       disabled: false
     }
   ]

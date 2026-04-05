@@ -1,0 +1,141 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.thirdparty-modal {
+  position: relative;
+  width: 700px;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.thirdparty-modal :global(.n-modal__close),
+.thirdparty-modal :global(.n-modal-header__close),
+.thirdparty-modal :global(.n-modal-header .n-button),
+.thirdparty-modal :global(.n-modal-header .n-icon),
+.thirdparty-modal :global(.n-modal-header .n-base-icon),
+.thirdparty-modal :global(.n-modal-header .n-button--icon-only),
+.thirdparty-modal :global(.n-base-close),
+.thirdparty-modal :global(.n-base-close--absolute),
+.thirdparty-modal :global(.n-card-header__close) {
+  display: none !important;
+}
+
+.modal-content {
+  flex: 1;
+  max-height: calc(90vh - 120px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  width: 100%;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.param-location {
+  width: 100px;
+  min-width: 100px;
+}
+
+.param-name {
+  width: 150px;
+  min-width: 150px;
+}
+
+.param-value {
+  width: 180px;
+  min-width: 180px;
+}
+
+.method-select,
+.auth-type-select {
+  width: 120px;
+  min-width: 120px;
+}
+
+.condition-field {
+  width: calc(50% - 4px);
+  min-width: 200px;
+}
+
+.condition-value {
+  width: calc(50% - 4px);
+  min-width: 200px;
+  margin-left: 8px;
+}
+
+.submit-url {
+  flex: 1;
+  min-width: 300px;
+}
+
+.submit-method {
+  width: 120px;
+  min-width: 120px;
+}
+
+.timeout-input {
+  width: 200px;
+}
+
+.timeout-description {
+  font-size: 12px;
+  color: #999;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.key-input,
+.value-input {
+  width: 200px;
+  min-width: 150px;
+}
+
+.modal-footer {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  padding-top: 16px;
+  z-index: 10;
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid #f0f0f0;
+  margin-top: 16px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.modal-footer :global(.n-space) {
+  margin-right: 15px;
+  gap: 8px;
+}
+
+.modal-footer :global(.n-button) {
+  min-width: 80px;
+  height: 32px;
+  padding: 0 14px;
+}
+
+@media screen and (min-width: 1920px) {
+  .thirdparty-modal {
+    width: 700px;
+  }
+
+  .modal-content {
+    max-height: calc(90vh - 120px);
+  }
+}
