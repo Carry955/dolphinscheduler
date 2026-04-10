@@ -17,6 +17,8 @@
 
 package org.apache.dolphinscheduler.server.master.metrics;
 
+import org.apache.dolphinscheduler.server.master.engine.task.lifecycle.TaskLifecycleEventType;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -71,6 +73,13 @@ public class TaskMetrics {
                 .register(Metrics.globalRegistry);
     }
 
+    public void incTaskInstanceByState(final String state) {
+        if (taskInstanceCounters.get(state) == null) {
+            return;
+        }
+        taskInstanceCounters.get(state).increment();
+    }
+
     public void incTaskDispatchFailed(int failedCount) {
         taskDispatchFailCounter.increment(failedCount);
     }
@@ -83,11 +92,33 @@ public class TaskMetrics {
         taskDispatchCounter.increment();
     }
 
-    public void incTaskInstanceByState(final String state) {
-        if (taskInstanceCounters.get(state) == null) {
+    public void incTaskInstanceByLifecycleEvent(final TaskLifecycleEventType eventType) {
+        if (eventType == null) {
             return;
         }
-        taskInstanceCounters.get(state).increment();
+        switch (eventType) {
+            case DISPATCHED:
+                incTaskInstanceByState("dispatch");
+                break;
+            case SUCCEEDED:
+                incTaskInstanceByState("success");
+                break;
+            case FAILED:
+            case FATAL:
+                incTaskInstanceByState("fail");
+                break;
+            case KILLED:
+                incTaskInstanceByState("kill");
+                break;
+            case RETRY:
+                incTaskInstanceByState("retry");
+                break;
+            case TIMEOUT:
+                incTaskInstanceByState("timeout");
+                break;
+            default:
+                break;
+        }
     }
 
 }
