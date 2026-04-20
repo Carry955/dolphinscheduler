@@ -47,10 +47,16 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import lombok.extern.slf4j.Slf4j;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import io.fabric8.kubernetes.client.dsl.LogWatch;
 
 @Slf4j
 public abstract class AbstractCommandExecutor {
+
+    private static final Logger TASK_OUTPUT_LOGGER = LoggerFactory.getLogger(LogUtils.TASK_OUTPUT_LOGGER_NAME);
 
     protected volatile Map<String, String> taskOutputParams = new HashMap<>();
     private Process process;
@@ -193,7 +199,10 @@ public abstract class AbstractCommandExecutor {
         final CompletableFuture<Void> collectPodLogFuture = CompletableFuture.runAsync(() -> {
             // wait for launching (driver) pod
             ThreadUtils.sleep(SLEEP_TIME_MILLIS * 5L);
+            LogUtils.setTaskInstanceLogFullPathMDC(taskRequest.getLogPath());
             try (
+                    LogUtils.MDCAutoClosableContext ignored =
+                            LogUtils.withTaskOutputLogPathMDC(taskRequest.getTaskOutputLogPath());
                     LogWatch watcher = ProcessUtils.getPodLogWatcher(taskRequest.getK8sTaskExecutionContext(),
                             taskRequest.getTaskAppId(), "")) {
                 if (watcher == null) {
@@ -202,13 +211,19 @@ public abstract class AbstractCommandExecutor {
                     String line;
                     try (BufferedReader reader = new BufferedReader(new InputStreamReader(watcher.getOutput()))) {
                         while ((line = reader.readLine()) != null) {
-                            log.info("[K8S-pod-log-{}]: {}", taskRequest.getTaskName(), line);
+                            if (StringUtils.isBlank(taskRequest.getTaskOutputLogPath())) {
+                                log.info("[K8S-pod-log-{}]: {}", taskRequest.getTaskName(), line);
+                            } else {
+                                TASK_OUTPUT_LOGGER.info(line);
+                            }
                         }
                     }
                 }
             } catch (Exception e) {
                 log.error("Collect pod log error", e);
                 throw new RuntimeException(e);
+            } finally {
+                LogUtils.removeTaskInstanceLogFullPathMDC();
             }
         }, collectPodLogExecutorService);
 
@@ -224,15 +239,22 @@ public abstract class AbstractCommandExecutor {
             TaskOutputParameterParser taskOutputParameterParser = new TaskOutputParameterParser();
             try (BufferedReader inReader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
                 LogUtils.setTaskInstanceLogFullPathMDC(taskRequest.getLogPath());
-                String line;
-                while ((line = inReader.readLine()) != null) {
-                    log.info(" -> {}", line);
-                    taskOutputParameterParser.appendParseLog(line);
+                try (
+                        LogUtils.MDCAutoClosableContext ignored =
+                                LogUtils.withTaskOutputLogPathMDC(taskRequest.getTaskOutputLogPath())) {
+                    for (String line : (Iterable<String>) inReader.lines()::iterator) {
+                        if (StringUtils.isBlank(taskRequest.getTaskOutputLogPath())) {
+                            log.info(" -> {}", line);
+                        } else {
+                            TASK_OUTPUT_LOGGER.info(line);
+                        }
+                        taskOutputParameterParser.appendParseLog(line);
+                    }
+                } finally {
+                    LogUtils.removeTaskInstanceLogFullPathMDC();
                 }
             } catch (Exception e) {
                 log.error("Parse var pool error", e);
-            } finally {
-                LogUtils.removeTaskInstanceLogFullPathMDC();
             }
             taskOutputParams = taskOutputParameterParser.getTaskOutputParams();
         }, collectProcessLogService);

@@ -50,6 +50,7 @@ public abstract class AbstractTaskInstanceFactory<BUILDER extends ITaskInstanceF
         result.setEndTime(originTaskInstance.getEndTime());
         result.setHost(originTaskInstance.getHost());
         result.setExecutePath(originTaskInstance.getExecutePath());
+        result.setTaskOutputLogPath(originTaskInstance.getTaskOutputLogPath());
         result.setLogPath(originTaskInstance.getLogPath());
         result.setRetryTimes(originTaskInstance.getRetryTimes());
         result.setAlertFlag(originTaskInstance.getAlertFlag());
