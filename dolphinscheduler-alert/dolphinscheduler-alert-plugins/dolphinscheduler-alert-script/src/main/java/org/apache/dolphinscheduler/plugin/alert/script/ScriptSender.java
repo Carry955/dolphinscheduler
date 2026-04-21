@@ -36,6 +36,7 @@ public final class ScriptSender {
     private final String scriptPath;
     private final String scriptType;
     private final String userParams;
+    private final String timeoutConfig;
 
     ScriptSender(Map<String, String> config) {
         scriptPath = StringUtils.isNotBlank(config.get(ScriptParamsConstants.NAME_SCRIPT_PATH))
@@ -47,6 +48,7 @@ public final class ScriptSender {
         userParams = StringUtils.isNotBlank(config.get(ScriptParamsConstants.NAME_SCRIPT_USER_PARAMS))
                 ? config.get(ScriptParamsConstants.NAME_SCRIPT_USER_PARAMS)
                 : "";
+        timeoutConfig = config.get(ScriptParamsConstants.NAME_SCRIPT_TIMEOUT);
     }
 
     AlertResult sendScriptAlert(String title, String content) {
@@ -106,18 +108,55 @@ public final class ScriptSender {
             return alertResult;
         }
 
+        Long timeout = parseTimeout(alertResult);
+        if (timeout == null) {
+            return alertResult;
+        }
+
         String[] cmd = {"/bin/sh", "-c", scriptPath + ALERT_TITLE_OPTION + "'" + title + "'" + ALERT_CONTENT_OPTION
                 + "'" + content + "'" + ALERT_USER_PARAMS_OPTION + "'" + userParams + "'"};
-        int exitCode = ProcessUtils.executeScript(cmd);
+        ProcessUtils.ProcessExecutionResult executionResult = ProcessUtils.executeScript(timeout, cmd);
 
-        if (exitCode == 0) {
+        if (executionResult.isTimedOut()) {
+            alertResult.setMessage("send script alert msg error, script execution timed out after " + timeout
+                    + " seconds");
+            log.error("send script alert msg error, script execution timed out after {} seconds", timeout);
+            return alertResult;
+        }
+
+        Integer exitCode = executionResult.getExitCode();
+        if (exitCode != null && exitCode == 0) {
             alertResult.setSuccess(true);
             alertResult.setMessage("send script alert msg success");
+            return alertResult;
+        }
+        if (exitCode == null) {
+            alertResult.setMessage("send script alert msg error");
+            log.info("send script alert msg error, execute alert script failed");
             return alertResult;
         }
         alertResult.setMessage("send script alert msg error,exitCode is " + exitCode);
         log.info("send script alert msg error,exitCode is {}", exitCode);
         return alertResult;
+    }
+
+    private Long parseTimeout(AlertResult alertResult) {
+        if (StringUtils.isNotBlank(timeoutConfig)) {
+            try {
+                long parsedTimeout = Long.parseLong(timeoutConfig.trim());
+                if (parsedTimeout <= 0) {
+                    log.warn("Invalid script timeout config value: '{}'", timeoutConfig);
+                    alertResult.setMessage("script timeout config must be greater than 0");
+                    return null;
+                }
+                return parsedTimeout;
+            } catch (NumberFormatException ex) {
+                log.warn("Invalid script timeout config value: '{}'", timeoutConfig, ex);
+                alertResult.setMessage("script timeout config is invalid, should be a number");
+                return null;
+            }
+        }
+        return (long) ScriptParamsConstants.DEFAULT_SCRIPT_TIMEOUT;
     }
 
 }

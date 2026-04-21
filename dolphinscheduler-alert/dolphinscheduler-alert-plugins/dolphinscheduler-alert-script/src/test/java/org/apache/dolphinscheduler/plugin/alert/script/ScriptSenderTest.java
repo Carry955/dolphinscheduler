@@ -32,11 +32,11 @@ public class ScriptSenderTest {
 
     private static final String rootPath = System.getProperty("user.dir");
     private static final String shellFilPath = rootPath + "/src/test/script/shell/scriptExample.sh";
-    private static Map<String, String> scriptConfig = new HashMap<>();
+    private Map<String, String> scriptConfig;
 
     @BeforeEach
     public void initScriptConfig() {
-
+        scriptConfig = new HashMap<>();
         scriptConfig.put(ScriptParamsConstants.NAME_SCRIPT_TYPE, String.valueOf(ScriptType.SHELL.getDescp()));
         scriptConfig.put(ScriptParamsConstants.NAME_SCRIPT_USER_PARAMS, "userParams");
         scriptConfig.put(ScriptParamsConstants.NAME_SCRIPT_PATH, shellFilPath);
@@ -47,7 +47,12 @@ public class ScriptSenderTest {
         ScriptSender scriptSender = new ScriptSender(scriptConfig);
         AlertResult alertResult;
         alertResult = scriptSender.sendScriptAlert("test title Kris", "test content");
-        Assertions.assertTrue(alertResult.isSuccess());
+        if (isWindows()) {
+            Assertions.assertFalse(alertResult.isSuccess());
+            Assertions.assertEquals("shell script not support windows os", alertResult.getMessage());
+        } else {
+            Assertions.assertTrue(alertResult.isSuccess());
+        }
         alertResult = scriptSender.sendScriptAlert("error msg title", "test content");
         Assertions.assertFalse(alertResult.isSuccess());
     }
@@ -66,7 +71,12 @@ public class ScriptSenderTest {
         ScriptSender scriptSender = new ScriptSender(scriptConfig);
         AlertResult alertResult;
         alertResult = scriptSender.sendScriptAlert("test user params NPE", "test content");
-        Assertions.assertTrue(alertResult.isSuccess());
+        if (isWindows()) {
+            Assertions.assertFalse(alertResult.isSuccess());
+            Assertions.assertEquals("shell script not support windows os", alertResult.getMessage());
+        } else {
+            Assertions.assertTrue(alertResult.isSuccess());
+        }
     }
 
     @Test
@@ -85,7 +95,11 @@ public class ScriptSenderTest {
         AlertResult alertResult;
         alertResult = scriptSender.sendScriptAlert("test path NPE", "test content");
         assertFalse(alertResult.isSuccess());
-        Assertions.assertTrue(alertResult.getMessage().contains("shell script is invalid, only support .sh file"));
+        if (isWindows()) {
+            Assertions.assertEquals("shell script not support windows os", alertResult.getMessage());
+        } else {
+            Assertions.assertTrue(alertResult.getMessage().contains("shell script is invalid, only support .sh file"));
+        }
     }
 
     @Test
@@ -95,6 +109,74 @@ public class ScriptSenderTest {
         AlertResult alertResult;
         alertResult = scriptSender.sendScriptAlert("test type is error", "test content");
         assertFalse(alertResult.isSuccess());
+    }
+
+    @Test
+    public void testDefaultTimeout() {
+        ScriptSender scriptSender = new ScriptSender(scriptConfig);
+        AlertResult alertResult = scriptSender.sendScriptAlert("test title Kris", "test content");
+        if (isWindows()) {
+            Assertions.assertFalse(alertResult.isSuccess());
+            Assertions.assertEquals("shell script not support windows os", alertResult.getMessage());
+        } else {
+            Assertions.assertTrue(alertResult.isSuccess());
+        }
+    }
+
+    @Test
+    public void testCustomTimeout() {
+        scriptConfig.put(ScriptParamsConstants.NAME_SCRIPT_TIMEOUT, "30");
+        ScriptSender scriptSender = new ScriptSender(scriptConfig);
+        AlertResult alertResult = scriptSender.sendScriptAlert("test title Kris", "test content");
+        if (isWindows()) {
+            Assertions.assertFalse(alertResult.isSuccess());
+            Assertions.assertEquals("shell script not support windows os", alertResult.getMessage());
+        } else {
+            Assertions.assertTrue(alertResult.isSuccess());
+        }
+    }
+
+    @Test
+    public void testInvalidTimeoutRejected() {
+        scriptConfig.put(ScriptParamsConstants.NAME_SCRIPT_TIMEOUT, "notANumber");
+        ScriptSender scriptSender = new ScriptSender(scriptConfig);
+        AlertResult alertResult = scriptSender.sendScriptAlert("test title Kris", "test content");
+        Assertions.assertFalse(alertResult.isSuccess());
+        if (isWindows()) {
+            Assertions.assertEquals("shell script not support windows os", alertResult.getMessage());
+        } else {
+            Assertions.assertEquals("script timeout config is invalid, should be a number", alertResult.getMessage());
+        }
+    }
+
+    @Test
+    public void testZeroTimeoutRejected() {
+        scriptConfig.put(ScriptParamsConstants.NAME_SCRIPT_TIMEOUT, "0");
+        ScriptSender scriptSender = new ScriptSender(scriptConfig);
+        AlertResult alertResult = scriptSender.sendScriptAlert("test title Kris", "test content");
+        Assertions.assertFalse(alertResult.isSuccess());
+        if (isWindows()) {
+            Assertions.assertEquals("shell script not support windows os", alertResult.getMessage());
+        } else {
+            Assertions.assertEquals("script timeout config must be greater than 0", alertResult.getMessage());
+        }
+    }
+
+    @Test
+    public void testScriptTimeout() {
+        scriptConfig.put(ScriptParamsConstants.NAME_SCRIPT_TIMEOUT, "1");
+        ScriptSender scriptSender = new ScriptSender(scriptConfig);
+        AlertResult alertResult = scriptSender.sendScriptAlert("timeout msg title", "test content");
+        Assertions.assertFalse(alertResult.isSuccess());
+        if (isWindows()) {
+            Assertions.assertEquals("shell script not support windows os", alertResult.getMessage());
+        } else {
+            Assertions.assertTrue(alertResult.getMessage().contains("script execution timed out"));
+        }
+    }
+
+    private boolean isWindows() {
+        return Boolean.TRUE.equals(org.apache.dolphinscheduler.common.utils.OSUtils.isWindows());
     }
 
 }
