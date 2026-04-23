@@ -46,8 +46,11 @@ public class ResponseFuture {
     @Setter
     private IRpcResponse iRpcResponse;
 
+    @Setter
     private volatile boolean sendOk = true;
 
+    @Getter
+    @Setter
     private Throwable cause;
 
     public ResponseFuture(long opaque, long timeoutMillis) {
@@ -90,18 +93,6 @@ public class ResponseFuture {
 
     public boolean isSendOK() {
         return sendOk;
-    }
-
-    public void setSendOk(boolean sendOk) {
-        this.sendOk = sendOk;
-    }
-
-    public void setCause(Throwable cause) {
-        this.cause = cause;
-    }
-
-    public Throwable getCause() {
-        return cause;
     }
 
 }
