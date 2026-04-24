@@ -20,6 +20,7 @@ package org.apache.dolphinscheduler.server.master.failover;
 import org.apache.dolphinscheduler.plugin.task.api.utils.LogUtils;
 import org.apache.dolphinscheduler.server.master.engine.task.execution.ITaskExecution;
 import org.apache.dolphinscheduler.server.master.engine.task.lifecycle.event.TaskFailoverLifecycleEvent;
+import org.apache.dolphinscheduler.server.master.utils.WorkflowLogUtils;
 
 import org.springframework.stereotype.Component;
 
@@ -30,6 +31,7 @@ public class TaskFailover {
         LogUtils.setWorkflowInstanceIdMDC(taskExecution.getWorkflowInstance().getId());
         taskExecution.getWorkflowEventBus().publish(TaskFailoverLifecycleEvent.of(taskExecution));
         LogUtils.removeWorkflowInstanceIdMDC();
+        WorkflowLogUtils.removeWorkflowInstanceLogFullPathMDC();
     }
 
 }
